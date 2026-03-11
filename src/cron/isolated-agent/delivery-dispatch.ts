@@ -386,16 +386,17 @@ export async function dispatchCronDelivery(
       };
     }
 
-    // Route text-only cron announce output back through the main session so it
-    // follows the same system-message injection path as subagent completions.
-    // Keep direct outbound delivery only for structured payloads (media/channel
-    // data), which cannot be represented by the shared announce flow.
+    // Route explicit cron targets through direct delivery so user-facing cron
+    // summaries do not depend on a follow-up announce agent turn to re-send
+    // them. The announce path is still useful for implicit "last" routing
+    // where we want main-session orchestration behavior.
     //
-    // Forum/topic targets should also use direct delivery. Announce flow can
-    // be swallowed by ANNOUNCE_SKIP/NO_REPLY in the target agent turn, which
-    // silently drops cron output for topic-bound sessions.
+    // Structured payloads and forum/topic targets must also use direct
+    // delivery because they cannot be represented by the shared announce flow.
     const useDirectDelivery =
-      params.deliveryPayloadHasStructuredContent || params.resolvedDelivery.threadId != null;
+      params.deliveryPayloadHasStructuredContent ||
+      params.resolvedDelivery.threadId != null ||
+      params.resolvedDelivery.mode === "explicit";
     if (useDirectDelivery) {
       const directResult = await deliverViaDirect(params.resolvedDelivery);
       if (directResult) {
