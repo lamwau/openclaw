@@ -3,6 +3,7 @@ import { resolveFeishuAccount } from "./accounts.js";
 import { createFeishuClient } from "./client.js";
 import type { MentionTarget } from "./mention.js";
 import { buildMentionedMessage, buildMentionedCardContent } from "./mention.js";
+import { buildFeishuMessageUuid } from "./message-uuid.js";
 import { getFeishuRuntime } from "./runtime.js";
 import { assertFeishuMessageApiSuccess, toFeishuSendResult } from "./send-result.js";
 import { resolveFeishuSendTarget } from "./send-target.js";
@@ -146,6 +147,14 @@ export async function sendMessageFeishu(
   const messageText = getFeishuRuntime().channel.text.convertMarkdownTables(rawText, tableMode);
 
   const { content, msgType } = buildFeishuPostMessagePayload({ messageText });
+  const uuid = buildFeishuMessageUuid({
+    receiveId,
+    msgType,
+    content,
+    accountId,
+    replyToMessageId,
+    replyInThread,
+  });
 
   if (replyToMessageId) {
     const response = await client.im.message.reply({
@@ -153,6 +162,7 @@ export async function sendMessageFeishu(
       data: {
         content,
         msg_type: msgType,
+        uuid,
         ...(replyInThread ? { reply_in_thread: true } : {}),
       },
     });
@@ -166,6 +176,7 @@ export async function sendMessageFeishu(
       receive_id: receiveId,
       content,
       msg_type: msgType,
+      uuid,
     },
   });
   assertFeishuMessageApiSuccess(response, "Feishu send failed");
@@ -186,6 +197,14 @@ export async function sendCardFeishu(params: SendFeishuCardParams): Promise<Feis
   const { cfg, to, card, replyToMessageId, replyInThread, accountId } = params;
   const { client, receiveId, receiveIdType } = resolveFeishuSendTarget({ cfg, to, accountId });
   const content = JSON.stringify(card);
+  const uuid = buildFeishuMessageUuid({
+    receiveId,
+    msgType: "interactive",
+    content,
+    accountId,
+    replyToMessageId,
+    replyInThread,
+  });
 
   if (replyToMessageId) {
     const response = await client.im.message.reply({
@@ -193,6 +212,7 @@ export async function sendCardFeishu(params: SendFeishuCardParams): Promise<Feis
       data: {
         content,
         msg_type: "interactive",
+        uuid,
         ...(replyInThread ? { reply_in_thread: true } : {}),
       },
     });
@@ -206,6 +226,7 @@ export async function sendCardFeishu(params: SendFeishuCardParams): Promise<Feis
       receive_id: receiveId,
       content,
       msg_type: "interactive",
+      uuid,
     },
   });
   assertFeishuMessageApiSuccess(response, "Feishu card send failed");

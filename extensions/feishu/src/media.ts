@@ -5,6 +5,7 @@ import { withTempDownloadPath, type ClawdbotConfig } from "openclaw/plugin-sdk";
 import { resolveFeishuAccount } from "./accounts.js";
 import { createFeishuClient } from "./client.js";
 import { normalizeFeishuExternalKey } from "./external-keys.js";
+import { buildFeishuMessageUuid } from "./message-uuid.js";
 import { getFeishuRuntime } from "./runtime.js";
 import { assertFeishuMessageApiSuccess, toFeishuSendResult } from "./send-result.js";
 import { resolveFeishuSendTarget } from "./send-target.js";
@@ -275,6 +276,14 @@ export async function sendImageFeishu(params: {
     accountId,
   });
   const content = JSON.stringify({ image_key: imageKey });
+  const uuid = buildFeishuMessageUuid({
+    receiveId,
+    msgType: "image",
+    content,
+    accountId,
+    replyToMessageId,
+    replyInThread,
+  });
 
   if (replyToMessageId) {
     const response = await client.im.message.reply({
@@ -282,6 +291,7 @@ export async function sendImageFeishu(params: {
       data: {
         content,
         msg_type: "image",
+        uuid,
         ...(replyInThread ? { reply_in_thread: true } : {}),
       },
     });
@@ -295,6 +305,7 @@ export async function sendImageFeishu(params: {
       receive_id: receiveId,
       content,
       msg_type: "image",
+      uuid,
     },
   });
   assertFeishuMessageApiSuccess(response, "Feishu image send failed");
@@ -322,6 +333,14 @@ export async function sendFileFeishu(params: {
     accountId,
   });
   const content = JSON.stringify({ file_key: fileKey });
+  const uuid = buildFeishuMessageUuid({
+    receiveId,
+    msgType,
+    content,
+    accountId,
+    replyToMessageId,
+    replyInThread,
+  });
 
   if (replyToMessageId) {
     const response = await client.im.message.reply({
@@ -329,6 +348,7 @@ export async function sendFileFeishu(params: {
       data: {
         content,
         msg_type: msgType,
+        uuid,
         ...(replyInThread ? { reply_in_thread: true } : {}),
       },
     });
@@ -342,6 +362,7 @@ export async function sendFileFeishu(params: {
       receive_id: receiveId,
       content,
       msg_type: msgType,
+      uuid,
     },
   });
   assertFeishuMessageApiSuccess(response, "Feishu file send failed");

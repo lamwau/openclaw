@@ -4,6 +4,7 @@
 
 import type { Client } from "@larksuiteoapi/node-sdk";
 import { fetchWithSsrFGuard } from "openclaw/plugin-sdk";
+import { buildFeishuMessageUuid } from "./message-uuid.js";
 import type { FeishuDomain } from "./types.js";
 
 type Credentials = { appId: string; appSecret: string; domain?: FeishuDomain };
@@ -170,6 +171,12 @@ export class FeishuStreamingSession {
         msg_type: "interactive",
         content: cardContent,
         root_id: options.rootId,
+        uuid: buildFeishuMessageUuid({
+          receiveId,
+          msgType: "interactive",
+          content: cardContent,
+          routeKey: `root:${options.rootId}`,
+        }),
       };
       sendRes = await this.client.im.message.create({
         params: { receive_id_type: receiveIdType },
@@ -181,6 +188,13 @@ export class FeishuStreamingSession {
         data: {
           msg_type: "interactive",
           content: cardContent,
+          uuid: buildFeishuMessageUuid({
+            receiveId,
+            msgType: "interactive",
+            content: cardContent,
+            replyToMessageId: options.replyToMessageId,
+            replyInThread: options.replyInThread,
+          }),
           ...(options.replyInThread ? { reply_in_thread: true } : {}),
         },
       });
@@ -191,6 +205,11 @@ export class FeishuStreamingSession {
           receive_id: receiveId,
           msg_type: "interactive",
           content: cardContent,
+          uuid: buildFeishuMessageUuid({
+            receiveId,
+            msgType: "interactive",
+            content: cardContent,
+          }),
         },
       });
     }
